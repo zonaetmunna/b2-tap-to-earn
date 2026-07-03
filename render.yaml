@@ -1,0 +1,36 @@
+# Render blueprint for the backend (API + in-process bot).
+services:
+  - type: web
+    name: tap-api
+    runtime: node
+    plan: free
+    rootDir: .
+    buildCommand: corepack enable && pnpm install && pnpm build:shared && pnpm --filter @tap/api build
+    startCommand: pnpm --filter @tap/api start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render injects RENDER_EXTERNAL_URL automatically → the bot uses it for its webhook.
+      - key: MONGODB_URI
+        sync: false # Atlas connection string
+      # REDIS_URL: leave unset to run on MongoDB; add it later to enable Redis.
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: BOT_TOKEN
+        sync: false # from @BotFather
+      - key: BOT_USERNAME
+        value: b2tapearn_bot
+      - key: MINIAPP_URL
+        sync: false # deployed miniapp URL (Vercel) — set after the frontend deploy
+      - key: CORS_ORIGINS
+        sync: false # comma-separated Vercel URLs, or * to start
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

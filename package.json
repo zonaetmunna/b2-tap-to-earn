@@ -1,0 +1,16 @@
+{
+  "name": "tap-to-earn",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.7.0",
+  "scripts": {
+    "build:shared": "pnpm --filter @tap/shared build",
+    "dev": "pnpm -r --parallel dev",
+    "dev:api": "pnpm --filter @tap/api dev",
+    "dev:miniapp": "pnpm --filter @tap/miniapp dev",
+    "dev:admin": "pnpm --filter @tap/admin dev",
+    "typecheck": "pnpm -r typecheck",
+    "seed": "pnpm --filter @tap/api seed"
+  }
+}
