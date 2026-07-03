@@ -1,0 +1,58 @@
+name: Deploy frontends (Vercel)
+
+# Auto-deploys the mini app + admin to Vercel whenever their code changes on main.
+# (The backend on Render already auto-deploys on push.)
+# Requires one repo secret: VERCEL_TOKEN  (Vercel → Account Settings → Tokens).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/miniapp/**'
+      - 'apps/admin/**'
+      - 'packages/shared/**'
+      - '.github/workflows/deploy-frontends.yml'
+  workflow_dispatch: {} # allows manual "Run workflow" from the Actions tab
+
+concurrency:
+  group: deploy-frontends
+  cancel-in-progress: true
+
+env:
+  API_URL: https://tap-api-n7b3.onrender.com
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_ORG_ID: team_qoClYElbpyn5ZWOtifyvgRlk
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # reads pnpm version from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - run: npm i -g vercel
+
+      - name: Build & deploy mini app
+        env:
+          VERCEL_PROJECT_ID: prj_F5ECqr5k9XZCMCLy6RfAJgGc3q5v
+        run: |
+          printf 'VITE_API_URL=%s\nVITE_ADSGRAM_BLOCK_ID=\n' "$API_URL" > apps/miniapp/.env.production
+          pnpm build:shared
+          pnpm --filter @tap/miniapp build
+          echo '{"rewrites":[{"source":"/(.*)","destination":"/index.html"}]}' > apps/miniapp/dist/vercel.json
+          cd apps/miniapp/dist
+          vercel deploy --prod --yes --token=$VERCEL_TOKEN
+
+      - name: Build & deploy admin
+        env:
+          VERCEL_PROJECT_ID: prj_4o8C5sXtRYPfcHh5fq5ndapMFvNd
+        run: |
+          printf 'VITE_API_URL=%s\n' "$API_URL" > apps/admin/.env.production
+          pnpm --filter @tap/admin build
+          echo '{"rewrites":[{"source":"/(.*)","destination":"/index.html"}]}' > apps/admin/dist/vercel.json
+          cd apps/admin/dist
+          vercel deploy --prod --yes --token=$VERCEL_TOKEN
